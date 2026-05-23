@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Ahmad Mubarak Alanazi — Security Researcher & Penetration Tester">
+  <title>Ahmad Mubarak Alanazi | 0x4161</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:   #060b14;
+      --bg2:  #0d1117;
+      --card: rgba(16,24,40,.88);
+      --bdr:  rgba(0,255,136,.14);
+      --bdh:  rgba(0,255,136,.5);
+      --g:    #00ff88;
+      --c:    #00d4ff;
+      --p:    #a855f7;
+      --tx1:  #e2e8f0;
+      --tx2:  #94a3b8;
+      --tx3:  #475569;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Space Grotesk', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--tx1); font-family: var(--sans); overflow-x: hidden; line-height: 1.65; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: var(--bg2); }
+    ::-webkit-scrollbar-thumb { background: var(--g); border-radius: 3px; }
+
+    /* ── CANVAS ── */
+    #canvas { position: fixed; inset: 0; z-index: 0; opacity: .1; pointer-events: none; }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      padding: 1.2rem 5%;
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(6,11,20,.75); backdrop-filter: blur(24px);
+      border-bottom: 1px solid var(--bdr); transition: padding .3s, background .3s;
+    }
+    nav.scrolled { padding: .8rem 5%; background: rgba(6,11,20,.96); }
+    .logo { font-family: var(--mono); font-size: 1.3rem; font-weight: 700; color: var(--g); text-decoration: none; letter-spacing: 2px; }
+    .logo em { color: var(--tx3); font-style: normal; }
+    .nav-links { display: flex; gap: 2.2rem; list-style: none; }
+    .nav-links a { color: var(--tx2); text-decoration: none; font-size: .8rem; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; transition: color .3s; position: relative; }
+    .nav-links a::after { content: ''; position: absolute; bottom: -4px; left: 0; width: 0; height: 2px; background: var(--g); transition: width .3s; }
+    .nav-links a:hover { color: var(--g); }
+    .nav-links a:hover::after { width: 100%; }
+    .nav-btn { display: none; flex-direction: column; gap: 5px; cursor: pointer; background: none; border: none; padding: 4px; z-index: 1001; }
+    .nav-btn span { display: block; width: 24px; height: 2px; background: var(--g); border-radius: 2px; transition: all .35s; }
+    .nav-btn.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .nav-btn.open span:nth-child(2) { opacity: 0; }
+    .nav-btn.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+    /* ══ HERO ══ */
+    #hero {
+      position: relative; z-index: 1; min-height: 100vh;
+      display: grid; grid-template-columns: 1fr 1fr;
+      align-items: center; padding: 7rem 5% 4rem;
+      overflow: hidden; gap: 2rem;
+    }
+    #hero::before {
+      content: ''; position: absolute; inset: 0;
+      background-image: linear-gradient(rgba(0,255,136,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,136,.035) 1px, transparent 1px);
+      background-size: 55px 55px;
+      mask-image: radial-gradient(ellipse 90% 90% at 50% 50%, black 20%, transparent 100%);
+    }
+    .hero-left { position: relative; z-index: 2; }
+    .badge {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: rgba(0,255,136,.07); border: 1px solid rgba(0,255,136,.28);
+      padding: .4rem 1rem; border-radius: 100px;
+      font-family: var(--mono); font-size: .75rem; color: var(--g); letter-spacing: 2.5px;
+      margin-bottom: 1.8rem; animation: fadeUp .7s .1s both;
+    }
+    .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--g); animation: pulse 2s infinite; }
+    .hero-name { font-size: clamp(2.6rem,5.5vw,4.5rem); font-weight: 700; line-height: 1.08; margin-bottom: 1.2rem; animation: fadeUp .7s .25s both; }
+    .hero-name .l1 { display: block; color: #fff; }
+    .hero-name .l2 { display: block; color: var(--g); text-shadow: 0 0 35px rgba(0,255,136,.5), 0 0 70px rgba(0,255,136,.15); }
+    .glitch { position: relative; }
+    .glitch::before, .glitch::after { content: attr(data-text); position: absolute; top: 0; left: 0; width: 100%; }
+    .glitch::before { color: var(--c); clip-path: polygon(0 0,100% 0,100% 38%,0 38%); animation: g1 5s infinite; }
+    .glitch::after  { color: var(--p); clip-path: polygon(0 62%,100% 62%,100% 100%,0 100%); animation: g2 5s infinite; }
+    @keyframes g1 { 0%,88%,100%{transform:none;opacity:0} 89%{transform:translateX(-3px);opacity:1} 91%{transform:translateX(3px);opacity:1} 93%{transform:none;opacity:0} }
+    @keyframes g2 { 0%,88%,100%{transform:none;opacity:0} 90%{transform:translateX(3px);opacity:1} 92%{transform:translateX(-3px);opacity:1} 94%{transform:none;opacity:0} }
+    .hero-sub { font-family: var(--mono); font-size: clamp(.9rem,2vw,1.05rem); color: var(--tx2); margin-top: .7rem; margin-bottom: 1.5rem; min-height: 1.6em; animation: fadeUp .7s .4s both; }
+    .typed { color: var(--g); }
+    .cursor { display: inline-block; width: 2px; height: 1em; background: var(--g); vertical-align: text-bottom; margin-left: 2px; animation: blink 1s infinite; }
+    .hero-socials { display: flex; gap: .5rem; flex-wrap: wrap; animation: fadeUp .7s .55s both; }
+    .h-soc {
+      width: 40px; height: 40px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.03);
+      display: flex; align-items: center; justify-content: center;
+      text-decoration: none; color: var(--sc, var(--tx2));
+      transition: all .25s;
+    }
+    .h-soc:hover {
+      border-color: var(--sc, var(--g));
+      background: rgba(0,0,0,.25);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 22px rgba(0,0,0,.35);
+      filter: brightness(1.3);
+    }
+
+    /* sphere */
+    .hero-right { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; animation: fadeIn .9s .3s both; }
+    .sphere-wrap { position: relative; width: 340px; height: 340px; }
+    .ring { position: absolute; border-radius: 50%; border: 1px solid transparent; }
+    .ring-1 { inset: 0;    border-color: rgba(0,255,136,.25); border-top-color: var(--g);   animation: spin 18s linear infinite; }
+    .ring-2 { inset: 30px; border-color: rgba(0,212,255,.2);  border-right-color: var(--c); animation: spin 12s linear infinite reverse; }
+    .ring-3 { inset: 60px; border-color: rgba(168,85,247,.2); border-bottom-color: var(--p); animation: spin 8s linear infinite; }
+    .sphere-core { position: absolute; inset: 90px; border-radius: 50%; background: radial-gradient(circle, rgba(0,255,136,.12) 0%, rgba(0,255,136,.04) 60%, transparent 100%); border: 1px solid rgba(0,255,136,.35); display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 40px rgba(0,255,136,.08), 0 0 60px rgba(0,255,136,.1); }
+    .sphere-core svg { width: 48px; height: 48px; opacity: .8; }
+    .float-tag { position: absolute; font-family: var(--mono); font-size: .7rem; color: rgba(0,255,136,.6); background: rgba(0,255,136,.07); border: 1px solid rgba(0,255,136,.2); padding: .2rem .6rem; border-radius: 6px; animation: floatAnim 4s ease-in-out infinite; }
+    .ft1 { top: 8%;  right: 5%;  animation-delay: 0s; }
+    .ft2 { top: 45%; left: -5%; animation-delay: 1s; }
+    .ft3 { bottom: 10%; right: 2%; animation-delay: 2s; }
+    .ft4 { top: 20%; left: 2%;  animation-delay: 1.5s; }
+    .ft5 { bottom: 25%; left: -2%; animation-delay: .5s; }
+    @keyframes floatAnim { 0%,100%{transform:translateY(0);opacity:.6} 50%{transform:translateY(-6px);opacity:1} }
+
+    .scroll-hint { position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%); animation: bounce 2.2s infinite; cursor: pointer; opacity: .4; }
+    .scroll-hint svg { width: 26px; height: 26px; stroke: var(--g); }
+
+    /* ══ SECTIONS ══ */
+    section { position: relative; z-index: 1; padding: 5rem 5%; }
+
+    /* ══════════════════════════════════════
+       TERMINAL WINDOW COMPONENT
+    ══════════════════════════════════════ */
+    .term {
+      background: #0d1117;
+      border: 1px solid rgba(48,54,61,.9);
+      border-radius: 12px;
+      overflow: hidden;
+      max-width: 1200px;
+      margin: 0 auto;
+      box-shadow: 0 24px 64px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.04);
+    }
+    .term-bar {
+      background: #161b22;
+      padding: .72rem 1.1rem;
+      display: flex; align-items: center;
+      border-bottom: 1px solid rgba(48,54,61,.9);
+      gap: .8rem;
+    }
+    .term-dots { display: flex; gap: .42rem; align-items: center; }
+    .td { width: 12px; height: 12px; border-radius: 50%; }
+    .td-r { background: #ff5f57; }
+    .td-y { background: #febc2e; }
+    .td-g { background: #28c840; }
+    .term-path { font-family: var(--mono); font-size: .73rem; color: #8b949e; flex: 1; text-align: center; letter-spacing: .5px; }
+    .term-prompt { padding: .85rem 1.5rem .2rem; font-family: var(--mono); font-size: .83rem; color: var(--tx2); }
+    .term-prompt .ps  { color: var(--g); }
+    .term-prompt .cmd { color: #e6edf3; }
+    .term-prompt .arg { color: #79c0ff; }
+    .term-body { padding: 1.8rem 2rem 2rem; }
+
+    /* ── ABOUT ── */
+    .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5rem; align-items: center; }
+    .about-text h3 { font-size: 1.45rem; font-weight: 600; color: var(--c); margin-bottom: .9rem; }
+    .about-text p { color: var(--tx2); margin-bottom: 1.1rem; font-size: .95rem; line-height: 1.85; }
+    .about-text strong { color: var(--g); font-weight: 600; }
+    .chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.2rem; }
+    .chip { background: rgba(0,255,136,.08); border: 1px solid rgba(0,255,136,.26); color: var(--g); padding: .3rem .85rem; border-radius: 100px; font-family: var(--mono); font-size: .73rem; transition: all .3s; }
+    .chip:hover { background: rgba(0,255,136,.18); border-color: var(--g); }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+    .stat { background: rgba(255,255,255,.03); border: 1px solid rgba(48,54,61,.9); border-radius: 12px; padding: 1.5rem; text-align: center; transition: all .3s; }
+    .stat:hover { border-color: rgba(0,255,136,.3); transform: translateY(-4px); }
+    .stat-n { font-size: 2.2rem; font-weight: 700; font-family: var(--mono); color: var(--g); line-height: 1; }
+    .stat-l { font-size: .78rem; color: var(--tx3); margin-top: .4rem; }
+
+    /* ── CLUB ── */
+    .club-inner { display: grid; grid-template-columns: auto 1fr; gap: 2.5rem; align-items: start; }
+    .club-logo {
+      width: 88px; height: 88px; flex-shrink: 0;
+      border-radius: 18px;
+      background: rgba(0,212,255,.08);
+      border: 1px solid rgba(0,212,255,.3);
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+    }
+    .club-logo::after {
+      content: 'OWNER';
+      position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
+      background: var(--g); color: #000;
+      font-family: var(--mono); font-size: .52rem; font-weight: 700;
+      padding: .14rem .5rem; border-radius: 100px; white-space: nowrap; letter-spacing: 1px;
+    }
+    .club-info h3 { font-size: 2rem; font-weight: 700; color: var(--c); margin-bottom: .3rem; letter-spacing: 1px; }
+    .club-sub { font-size: .88rem; color: var(--tx2); margin-bottom: 1.2rem; }
+    .club-sub strong { color: var(--g); }
+    .club-desc { color: var(--tx2); line-height: 1.85; font-size: .93rem; margin-bottom: 1.5rem; }
+    .club-links { display: flex; gap: .9rem; flex-wrap: wrap; }
+    .club-link { display: inline-flex; align-items: center; gap: .5rem; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12); padding: .6rem 1.2rem; border-radius: 9px; text-decoration: none; color: var(--tx1); font-size: .85rem; font-weight: 500; transition: all .3s; }
+    .club-link:hover { border-color: var(--c); color: var(--c); background: rgba(0,212,255,.07); }
+
+    /* ── CERTIFICATIONS ── */
+    .certs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap: 1.3rem; }
+    .cert { background: rgba(22,27,34,.95); border: 1px solid rgba(48,54,61,.9); border-radius: 12px; overflow: hidden; transition: all .35s; }
+    .cert:hover { border-color: var(--cc, var(--g)); transform: translateY(-6px); box-shadow: 0 18px 50px rgba(0,0,0,.4); }
+    .cert-img-area { height: 180px; position: relative; overflow: hidden; background: rgba(0,0,0,.4); border-bottom: 1px solid rgba(48,54,61,.9); }
+    .cert-img-area::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--cc, var(--g)); z-index: 3; }
+    .cert-img-area img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; z-index: 2; }
+    .cert-img-placeholder { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem; }
+    .cert-big-abbr { font-family: var(--mono); font-size: 4rem; font-weight: 900; color: var(--cc, var(--g)); opacity: .12; line-height: 1; position: absolute; bottom: .4rem; right: .8rem; user-select: none; }
+    .cert-img-icon { width: 48px; height: 48px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1.5px dashed rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center; position: relative; z-index: 2; }
+    .cert-img-hint { font-family: var(--mono); font-size: .65rem; color: rgba(255,255,255,.22); letter-spacing: 1px; position: relative; z-index: 2; }
+    .cert-body { padding: 1.3rem 1.5rem; position: relative; }
+    .cert-body::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--cc, var(--g)); opacity: .45; }
+    .cert-abbr { font-family: var(--mono); font-size: 1.25rem; font-weight: 700; color: var(--cc, var(--g)); margin-bottom: .3rem; }
+    .cert-full { font-size: .82rem; color: var(--tx2); line-height: 1.5; margin-bottom: .85rem; }
+    .cert-issuer { display: inline-block; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); padding: .2rem .62rem; border-radius: 100px; font-size: .68rem; color: var(--tx3); font-family: var(--mono); }
+
+    /* ── PROJECTS ── */
+    .proj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px,1fr)); gap: 1.2rem; }
+    .proj { background: rgba(22,27,34,.95); border: 1px solid rgba(48,54,61,.9); border-radius: 12px; padding: 1.5rem; display: flex; flex-direction: column; gap: .85rem; transition: all .3s; }
+    .proj:hover { border-color: var(--c); transform: translateY(-4px); box-shadow: 0 14px 45px rgba(0,212,255,.1); }
+    .proj-top { display: flex; align-items: flex-start; gap: .85rem; }
+    .proj-icon { width: 36px; height: 36px; flex-shrink: 0; border-radius: 9px; background: rgba(0,212,255,.08); border: 1px solid rgba(0,212,255,.25); display: flex; align-items: center; justify-content: center; }
+    .proj-title { font-size: .97rem; font-weight: 600; color: var(--c); font-family: var(--mono); }
+    .proj-desc { font-size: .82rem; color: var(--tx2); line-height: 1.65; flex: 1; }
+    .proj-meta { display: flex; align-items: center; gap: .85rem; flex-wrap: wrap; }
+    .proj-lang { display: flex; align-items: center; gap: .35rem; font-size: .76rem; color: var(--tx2); }
+    .ldot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .proj-stat { display: flex; align-items: center; gap: .32rem; font-size: .76rem; color: var(--tx3); font-family: var(--mono); }
+    .proj-loading, .proj-error { text-align: center; padding: 3rem; color: var(--tx3); font-family: var(--mono); grid-column: 1/-1; }
+    .gh-more { margin-top: 2rem; padding: 0 2rem 1rem; }
+
+    /* ── NOTES ── */
+    #notes { background: linear-gradient(180deg,transparent,rgba(0,212,255,.022),transparent); }
+    .notes-inner { max-width: 780px; margin: 0 auto; }
+    .notes-card { background: rgba(13,17,23,.95); border: 1px solid rgba(0,212,255,.22); border-radius: 12px; padding: 3rem 2.5rem; text-align: center; position: relative; overflow: hidden; transition: all .4s; }
+    .notes-card:hover { border-color: rgba(0,212,255,.5); box-shadow: 0 22px 60px rgba(0,212,255,.1); }
+    .notes-card::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% -20%, rgba(0,212,255,.07), transparent 65%); pointer-events: none; }
+    .notes-card h3 { font-size: 1.65rem; font-weight: 700; color: var(--c); margin-bottom: .8rem; position: relative; z-index: 1; font-family: var(--mono); }
+    .notes-card p { color: var(--tx2); max-width: 500px; margin: 0 auto 2rem; line-height: 1.85; position: relative; z-index: 1; font-size: .93rem; }
+
+    /* ── CONTACT / FIND ME ONLINE ── */
+    .social-list { display: flex; flex-direction: column; gap: .6rem; }
+    .soc-row {
+      display: flex; align-items: center; gap: 1.2rem;
+      padding: .85rem 1rem; border-radius: 9px;
+      text-decoration: none; color: var(--tx1);
+      transition: all .25s;
+      border: 1px solid transparent;
+    }
+    .soc-row:hover { background: rgba(255,255,255,.03); border-color: rgba(255,255,255,.07); }
+    .soc-row:hover .soc-name { color: var(--sc, var(--g)); }
+    .soc-ico-sm { width: 38px; height: 38px; border-radius: 9px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all .25s; }
+    .soc-row:hover .soc-ico-sm { border-color: var(--sc, var(--g)); background: rgba(0,0,0,.2); }
+    .soc-name { font-weight: 600; font-size: .92rem; }
+    .soc-handle { font-size: .75rem; color: var(--tx3); font-family: var(--mono); }
+    .soc-arrow { margin-left: auto; color: var(--tx3); transition: transform .25s, color .25s; }
+    .soc-row:hover .soc-arrow { transform: translateX(4px); color: var(--sc, var(--g)); }
+
+    /* ── BTN ── */
+    .btn { padding: .75rem 1.6rem; border-radius: 9px; font-weight: 600; font-size: .87rem; letter-spacing: .5px; text-decoration: none; display: inline-flex; align-items: center; gap: .5rem; transition: all .3s; cursor: pointer; border: 2px solid transparent; }
+    .btn-g { background: var(--g); color: #000; border-color: var(--g); }
+    .btn-g:hover { background: transparent; color: var(--g); box-shadow: 0 0 28px rgba(0,255,136,.3); }
+    .btn-o { background: transparent; color: var(--tx1); border-color: rgba(255,255,255,.18); }
+    .btn-o:hover { border-color: var(--c); color: var(--c); }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp  { from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:none} }
+    @keyframes fadeIn  { from{opacity:0} to{opacity:1} }
+    @keyframes blink   { 0%,100%{opacity:1} 50%{opacity:0} }
+    @keyframes pulse   { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.8)} }
+    @keyframes bounce  { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(10px)} }
+    @keyframes spin    { to{transform:rotate(360deg)} }
+
+    .reveal { opacity:0; transform:translateY(24px); transition: opacity .65s ease, transform .65s ease; }
+    .reveal.on { opacity:1; transform:none; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      #hero { grid-template-columns: 1fr; text-align: center; padding-top: 8rem; }
+      .hero-right { display: none; }
+      .badge { margin-left: auto; margin-right: auto; }
+    }
+    @media (max-width: 768px) {
+      .nav-links { position: fixed; inset: 0; background: rgba(6,11,20,.97); flex-direction: column; align-items: center; justify-content: center; gap: 2.8rem; transform: translateX(100%); transition: transform .4s ease; z-index: 999; }
+      .nav-links.open { transform: translateX(0); }
+      .nav-links a { font-size: 1.2rem; }
+      .nav-btn { display: flex; }
+      .about-grid { grid-template-columns: 1fr; gap: 2.5rem; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .certs-grid { grid-template-columns: 1fr; }
+      .club-inner { grid-template-columns: 1fr; text-align: center; }
+      .club-logo { margin: 0 auto; }
+      .club-links { justify-content: center; }
+      section { padding: 4rem 4%; }
+      .term-body { padding: 1.2rem 1.2rem 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="#hero" class="logo">0x4161<em>_</em></a>
+  <button class="nav-btn" id="nb" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+  <ul class="nav-links" id="nl">
+    <li><a href="#about">About</a></li>
+    <li><a href="#club">Club</a></li>
+    <li><a href="#certifications">Certs</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#notes">Notes</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- ═══════════ HERO ═══════════ -->
+<section id="hero">
+  <div class="hero-left">
+    <div class="badge"><span class="dot"></span>SECURITY RESEARCHER</div>
+    <h1 class="hero-name">
+      <span class="l1 glitch" data-text="Ahmad Mubarak">Ahmad Mubarak</span>
+      <span class="l2">Alanazi</span>
+    </h1>
+    <p class="hero-sub"><span class="typed" id="typed"></span><span class="cursor"></span></p>
+    <div class="hero-socials">
+      <a href="https://www.linkedin.com/in/ahmad-alanazi-b1040933b" target="_blank" rel="noopener" class="h-soc" style="--sc:#0a66c2" title="LinkedIn">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+      </a>
+      <a href="https://github.com/0x4161" target="_blank" rel="noopener" class="h-soc" style="--sc:#e6edf3" title="GitHub">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+      </a>
+      <a href="https://x.com/0x4161" target="_blank" rel="noopener" class="h-soc" style="--sc:#e7e9ea" title="X (Twitter)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.748l7.73-8.835L1.254 2.25H8.08l4.253 5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+      </a>
+      <a href="https://instagram.com/fx_py3" target="_blank" rel="noopener" class="h-soc" style="--sc:#e1306c" title="Instagram">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+      </a>
+      <a href="https://youtube.com/@0x5952" target="_blank" rel="noopener" class="h-soc" style="--sc:#ff4444" title="YouTube">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46a2.78 2.78 0 0 0-1.95 1.96A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58A2.78 2.78 0 0 0 3.41 19.6C5.12 20 12 20 12 20s6.88 0 8.59-.4a2.78 2.78 0 0 0 1.95-1.95A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" fill="currentColor" stroke="none"/></svg>
+      </a>
+      <a href="https://ktech.rootus.org" target="_blank" rel="noopener" class="h-soc" style="--sc:#00d4ff" title="ktech Club">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      </a>
+      <a href="https://0x4161.notion.site/Home-3282d087ea4481f2ba0dc63ecfaddc35" target="_blank" rel="noopener" class="h-soc" style="--sc:#94a3b8" title="Notion Notes">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      </a>
+    </div>
+  </div>
+
+  <div class="hero-right">
+    <div class="sphere-wrap">
+      <div class="float-tag ft1">CRTA</div>
+      <div class="float-tag ft2">eCPPT</div>
+      <div class="float-tag ft3">eWPT</div>
+      <div class="float-tag ft4">CRTP</div>
+      <div class="float-tag ft5">eCDFP</div>
+      <div class="ring ring-1"></div>
+      <div class="ring ring-2"></div>
+      <div class="ring ring-3"></div>
+      <div class="sphere-core">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#00ff88" stroke-width="1.5">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <polyline points="9 12 11 14 15 10"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="scroll-hint" onclick="document.getElementById('about').scrollIntoView({behavior:'smooth'})">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+</section>
+
+<!-- ═══════════ ABOUT ═══════════ -->
+<section id="about">
+  <div class="term">
+    <div class="term-bar">
+      <div class="term-dots"><span class="td td-r"></span><span class="td td-y"></span><span class="td td-g"></span></div>
+      <span class="term-path">~/portfolio/about.md</span>
+    </div>
+    <div class="term-prompt"><span class="ps">❯ </span><span class="cmd">cat</span> <span class="arg">about.md</span></div>
+    <div class="term-body">
+      <div class="about-grid">
+        <div class="about-text">
+          <h3>Security Researcher &amp; Red Team Operator</h3>
+          <p>Passionate about <strong>offensive security</strong> and red team operations. I specialize in penetration testing, Active Directory attacks, and web application security — always pushing the limits of ethical hacking.</p>
+          <p>With <strong>7 industry-recognized certifications</strong>, I continuously expand my skill set through hands-on labs, CTF competitions, and real-world engagements — and I lead the cybersecurity community at my university.</p>
+          <div class="chips">
+            <span class="chip">Red Teaming</span>
+            <span class="chip">Penetration Testing</span>
+            <span class="chip">Active Directory</span>
+            <span class="chip">Web Security</span>
+            <span class="chip">OSINT</span>
+            <span class="chip">Digital Forensics</span>
+            <span class="chip">CTF</span>
+            <span class="chip">Purple Team</span>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="stat-n">7</div><div class="stat-l">Certifications</div></div>
+          <div class="stat"><div class="stat-n" id="repo-n">-</div><div class="stat-l">Public Repos</div></div>
+          <div class="stat"><div class="stat-n">∞</div><div class="stat-l">Learning</div></div>
+          <div class="stat"><div class="stat-n">100%</div><div class="stat-l">Passion</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ CLUB ═══════════ -->
+<section id="club">
+  <div class="term">
+    <div class="term-bar">
+      <div class="term-dots"><span class="td td-r"></span><span class="td td-y"></span><span class="td td-g"></span></div>
+      <span class="term-path">~/club/ktech.conf</span>
+    </div>
+    <div class="term-prompt"><span class="ps">❯ </span><span class="cmd">cat</span> <span class="arg">ktech.conf</span></div>
+    <div class="term-body">
+      <div class="club-inner">
+        <div class="club-logo">
+          <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#00d4ff" stroke-width="1.5">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            <circle cx="12" cy="16" r="1.5" fill="#00d4ff" stroke="none"/>
+          </svg>
+        </div>
+        <div class="club-info">
+          <h3>ktech</h3>
+          <div class="club-sub">University Cybersecurity Club &nbsp;·&nbsp; <strong>Owner &amp; Founder</strong></div>
+          <p class="club-desc">I founded and lead <strong style="color:var(--g)">ktech</strong> — the cybersecurity club at my university. We run CTF competitions, workshops, security research sessions, and hands-on labs to build the next generation of security professionals.</p>
+          <div class="club-links">
+            <a href="https://x.com/ktech_club" target="_blank" rel="noopener" class="club-link">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.748l7.73-8.835L1.254 2.25H8.08l4.253 5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+              @ktech_club
+            </a>
+            <a href="https://ktech.rootus.org" target="_blank" rel="noopener" class="club-link">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              ktech.rootus.org
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ CERTIFICATIONS ═══════════ -->
+<section id="certifications">
+  <div class="term">
+    <div class="term-bar">
+      <div class="term-dots"><span class="td td-r"></span><span class="td td-y"></span><span class="td td-g"></span></div>
+      <span class="term-path">~/certs/</span>
+    </div>
+    <div class="term-prompt"><span class="ps">❯ </span><span class="cmd">ls</span> <span class="arg">-la ~/certs/</span></div>
+    <div class="term-body">
+      <div class="certs-grid">
+
+        <!-- CRTA -->
+        <div class="cert" style="--cc:#ff4757">
+          <div class="cert-img-area">
+            <img src="certs/crta.jpg" alt="CRTA Certificate" onerror="this.style.display='none'">
+            <div class="cert-img-placeholder">
+              <div class="cert-img-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 20v-1a5 5 0 0 1 10 0v1"/></svg></div>
+              <div class="cert-img-hint">certificate image</div>
+            </div>
+            <div class="cert-big-abbr">CRTA</div>
+          </div>
+          <div class="cert-body">
+            <div class="cert-abbr">CRTA</div>
+            <div class="cert-full">Certified Red Team Analyst</div>
+            <span class="cert-issuer">CyberWarFare Labs</span>
+          </div>
+        </div>
+
+        <!-- CRTP -->
+        <div class="cert" style="--cc:#ff6b35">
+          <div class="cert-img-area">
+            <img src="certs/crtp.jpg" alt="CRTP Certificate" onerror="this.style.display='none'">
+            <div class="cert-img-placeholder">
+              <div class="cert-img-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 20v-1a5 5 0 0 1 10 0v1"/></svg></div>
+              <div class="cert-img-hint">certificate image</div>
+            </div>
+            <div class="cert-big-abbr">CRTP</div>
+          </div>
+          <div class="cert-body">
+            <div class="cert-abbr">CRTP</div>
+            <div class="cert-full">Certified Red Team Professional</div>
+            <span class="cert-issuer">Altered Security</span>
+          </div>
+        </div>
+
+        <!-- eJPT -->
+        <div class="cert" style="--cc:#00d4ff">
+          <div class="cert-img-area">
+            <img src="certs/ejpt.jpg" alt="eJPT Certificate" onerror="this.style.display='none'">
+            <div class="cert-img-placeholder">
+              <div class="cert-img-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 20v-1a5 5 0 0 1 10 0v1"/></svg></div>
+              <div class="cert-img-hint">certificate image</div>
+            </div>
+            <div class="cert-big-abbr">eJPT</div>
+          </div>
+          <div class="cert-body">
+            <div class="cert-abbr">eJPT</div>
+            <div class="cert-full">Junior Penetration Tester</div>
+            <span class="cert-issuer">eLearnSecurity</span>
+          </div>
+        </div>
+
+        <!-- eCPPT -->
+        <div class="cert" style="--cc:#fb7185">
+          <div class="cert-img-area">
+            <img src="certs/ecppt.jpg" alt="eCPPT Certificate" onerror="this.style.display='none'">
+            <div class="cert-img-placeholder">
+              <div class="cert-img-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 20v-1a5 5 0 0 1 10 0v1"/></svg></div>
+              <div class="cert-img-hint">certificate image</div>
+            </div>
+            <div class="cert-big-abbr">eCPPT</div>
+          </div>
+          <div class="cert-body">
+            <div class="cert-abbr">eCPPT</div>
+            <div class="cert-full">Certified Professional Penetration Tester</div>
+            <span class="cert-issuer">eLearnSecurity</span>
+          </div>
+        </div>
+
+        <!-- eWPT -->
+        <div class="cert" style="--cc:#00ff88">
+          <div class="cert-img-area">
+            <img src="certs/ewpt.jpg" alt="eWPT Certificate" onerror="this.style.display='none'">
+            <div class="cert-img-placeholder">
+              <div class="cert-img-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 20v-1a5 5 0 0 1 10 0v1"/></svg></div>
+              <div class="cert-img-hint">certificate image</div>
+            </div>
+            <div class="cert-big-abbr">eWPT</div>
+          </div>
+          <div class="cert-body">
+            <div class="cert-abbr">eWPT</div>
+            <div class="cert-full">Web Application Penetration Tester</div>
+            <span class="cert-issuer">eLearnSecurity</span>
+          </div>
+        </div>
+
+        <!-- PT1 -->
+        <div class="cert" style="--cc:#ffd700">
+          <div class="cert-img-area">
+            <img src="certs/pt1.jpg" alt="PT1 Certificate" onerror="this.style.display='none'">
+            <div class="cert-img-placeholder">
+              <div class="cert-img-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 20v-1a5 5 0 0 1 10 0v1"/></svg></div>
+              <div class="cert-img-hint">certificate image</div>
+            </div>
+            <div class="cert-big-abbr">PT1</div>
+          </div>
+          <div class="cert-body">
+            <div class="cert-abbr">PT1</div>
+            <div class="cert-full">Practical Ethical Hacking</div>
+            <span class="cert-issuer">TryHackMe</span>
+          </div>
+        </div>
+
+        <!-- eCDFP -->
+        <div class="cert" style="--cc:#38bdf8">
+          <div class="cert-img-area">
+            <img src="certs/ecdfp.jpg" alt="eCDFP Certificate" onerror="this.style.display='none'">
+            <div class="cert-img-placeholder">
+              <div class="cert-img-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 20v-1a5 5 0 0 1 10 0v1"/></svg></div>
+              <div class="cert-img-hint">certificate image</div>
+            </div>
+            <div class="cert-big-abbr">eCDFP</div>
+          </div>
+          <div class="cert-body">
+            <div class="cert-abbr">eCDFP</div>
+            <div class="cert-full">Certified Digital Forensics Professional</div>
+            <span class="cert-issuer">eLearnSecurity</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ PROJECTS ═══════════ -->
+<section id="projects">
+  <div class="term">
+    <div class="term-bar">
+      <div class="term-dots"><span class="td td-r"></span><span class="td td-y"></span><span class="td td-g"></span></div>
+      <span class="term-path">~/projects/</span>
+    </div>
+    <div class="term-prompt"><span class="ps">❯ </span><span class="cmd">gh repo list</span> <span class="arg">--limit 12</span></div>
+    <div class="term-body">
+      <div class="proj-grid" id="pgrid">
+        <div class="proj-loading">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00ff88" stroke-width="2" style="animation:spin .9s linear infinite;display:inline-block;vertical-align:middle;margin-right:8px">
+            <line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/>
+            <line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/>
+            <line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/>
+            <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/>
+          </svg>
+          fetching repositories...
+        </div>
+      </div>
+    </div>
+    <div class="gh-more">
+      <a href="https://github.com/0x4161" target="_blank" rel="noopener" class="btn btn-o">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+        View All on GitHub
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ NOTES ═══════════ -->
+<section id="notes">
+  <div class="notes-inner reveal">
+    <div class="notes-card">
+      <h3>// research_notes.md</h3>
+      <p>I document red team tactics, penetration testing techniques, CTF writeups, and tool breakdowns — all in one structured knowledge base.</p>
+      <a href="https://0x4161.notion.site/Home-3282d087ea4481f2ba0dc63ecfaddc35" target="_blank" rel="noopener" class="btn btn-g">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        Explore Notes
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ CONTACT ═══════════ -->
+<section id="contact">
+  <div class="term">
+    <div class="term-bar">
+      <div class="term-dots"><span class="td td-r"></span><span class="td td-y"></span><span class="td td-g"></span></div>
+      <span class="term-path">~/social/links.txt</span>
+    </div>
+    <div class="term-prompt"><span class="ps">❯ </span><span class="cmd">cat</span> <span class="arg">links.txt</span></div>
+    <div class="term-body">
+      <div class="social-list">
+
+        <a href="https://www.linkedin.com/in/ahmad-alanazi-b1040933b" target="_blank" rel="noopener" class="soc-row" style="--sc:#0a66c2">
+          <div class="soc-ico-sm"><svg width="18" height="18" viewBox="0 0 24 24" fill="#0a66c2" stroke="none"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg></div>
+          <div><div class="soc-name">LinkedIn</div><div class="soc-handle">ahmad-alanazi</div></div>
+          <svg class="soc-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+
+        <a href="https://github.com/0x4161" target="_blank" rel="noopener" class="soc-row" style="--sc:#e6edf3">
+          <div class="soc-ico-sm"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e6edf3" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg></div>
+          <div><div class="soc-name">GitHub</div><div class="soc-handle">0x4161</div></div>
+          <svg class="soc-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+
+        <a href="https://x.com/0x4161" target="_blank" rel="noopener" class="soc-row" style="--sc:#e7e9ea">
+          <div class="soc-ico-sm"><svg width="15" height="15" viewBox="0 0 24 24" fill="#e7e9ea" stroke="none"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.748l7.73-8.835L1.254 2.25H8.08l4.253 5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></div>
+          <div><div class="soc-name">X (Twitter)</div><div class="soc-handle">@0x4161</div></div>
+          <svg class="soc-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+
+        <a href="https://instagram.com/fx_py3" target="_blank" rel="noopener" class="soc-row" style="--sc:#e1306c">
+          <div class="soc-ico-sm"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e1306c" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg></div>
+          <div><div class="soc-name">Instagram</div><div class="soc-handle">@fx_py3</div></div>
+          <svg class="soc-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+
+        <a href="https://youtube.com/@0x5952" target="_blank" rel="noopener" class="soc-row" style="--sc:#ff4444">
+          <div class="soc-ico-sm"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff4444" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46a2.78 2.78 0 0 0-1.95 1.96A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58A2.78 2.78 0 0 0 3.41 19.6C5.12 20 12 20 12 20s6.88 0 8.59-.4a2.78 2.78 0 0 0 1.95-1.95A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" fill="#ff4444"/></svg></div>
+          <div><div class="soc-name">YouTube</div><div class="soc-handle">@0x5952</div></div>
+          <svg class="soc-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+
+        <a href="https://ktech.rootus.org" target="_blank" rel="noopener" class="soc-row" style="--sc:#00d4ff">
+          <div class="soc-ico-sm"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00d4ff" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+          <div><div class="soc-name">ktech Club</div><div class="soc-handle">ktech.rootus.org</div></div>
+          <svg class="soc-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+
+        <a href="https://0x4161.notion.site/Home-3282d087ea4481f2ba0dc63ecfaddc35" target="_blank" rel="noopener" class="soc-row" style="--sc:#94a3b8">
+          <div class="soc-ico-sm"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></div>
+          <div><div class="soc-name">Notion Notes</div><div class="soc-handle">0x4161.notion.site</div></div>
+          <svg class="soc-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+/* MATRIX RAIN */
+(function () {
+  var c = document.getElementById('canvas');
+  var ctx = c.getContext('2d');
+  var chars = '0123456789ABCDEFabcdef01░▒▓アイウエオカキクケコ';
+  var fs = 13;
+  var cols, drops;
+  function resize() { c.width = innerWidth; c.height = innerHeight; cols = Math.floor(c.width / fs); drops = new Array(cols).fill(1); }
+  resize();
+  addEventListener('resize', resize);
+  setInterval(function () {
+    ctx.fillStyle = 'rgba(6,11,20,.065)';
+    ctx.fillRect(0, 0, c.width, c.height);
+    for (var i = 0; i < drops.length; i++) {
+      var ch = chars[Math.floor(Math.random() * chars.length)];
+      ctx.globalAlpha = Math.random() > 0.85 ? 0.9 : 0.55;
+      ctx.fillStyle = Math.random() > 0.93 ? '#ffffff' : '#00ff88';
+      ctx.font = fs + "px 'JetBrains Mono',monospace";
+      ctx.fillText(ch, i * fs, drops[i] * fs);
+      if (Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    }
+    ctx.globalAlpha = 1;
+  }, 48);
+})();
+
+/* NAVBAR */
+var navEl = document.getElementById('nav');
+addEventListener('scroll', function () { navEl.classList.toggle('scrolled', scrollY > 50); });
+var nb = document.getElementById('nb');
+var nl = document.getElementById('nl');
+nb.addEventListener('click', function () { nb.classList.toggle('open'); nl.classList.toggle('open'); });
+nl.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', function () { nb.classList.remove('open'); nl.classList.remove('open'); }); });
+
+
+/* TYPING */
+var phrases = ['Penetration Tester', 'Red Team Operator', 'Security Researcher', 'CTF Player', 'Web App Tester', 'Digital Forensics Analyst', 'Club Owner & Founder'];
+var pi = 0, ci = 0, del = false;
+var tel = document.getElementById('typed');
+function tick() {
+  var cur = phrases[pi];
+  tel.textContent = del ? cur.slice(0, --ci) : cur.slice(0, ++ci);
+  var t = del ? 55 : 95;
+  if (!del && ci === cur.length) { t = 2200; del = true; }
+  else if (del && ci === 0) { del = false; pi = (pi + 1) % phrases.length; t = 320; }
+  setTimeout(tick, t);
+}
+tick();
+
+/* TERMINAL COMMAND TYPING — text only, no body delay */
+function animateTerm(term) {
+  var prompt = term.querySelector('.term-prompt');
+  if (!prompt) return;
+  var cmdEl  = prompt.querySelector('.cmd');
+  var argEl  = prompt.querySelector('.arg');
+  var cmdTxt = cmdEl ? cmdEl.textContent : '';
+  var argTxt = argEl ? argEl.textContent : '';
+  if (cmdEl) cmdEl.textContent = '';
+  if (argEl) argEl.textContent = '';
+  var SPD = 36;
+  var i = 0;
+  var t1 = setInterval(function () {
+    if (cmdEl) cmdEl.textContent = cmdTxt.slice(0, ++i);
+    if (i >= cmdTxt.length) {
+      clearInterval(t1);
+      if (argEl && argTxt) {
+        var j = 0;
+        var t2 = setInterval(function () {
+          argEl.textContent = argTxt.slice(0, ++j);
+          if (j >= argTxt.length) clearInterval(t2);
+        }, SPD);
+      }
+    }
+  }, SPD);
+}
+
+/* SCROLL REVEAL (non-term elements) */
+var io = new IntersectionObserver(function (es) {
+  es.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('on'); });
+}, { threshold: 0.06, rootMargin: '0px 0px -30px 0px' });
+document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+
+/* TERM OBSERVER — only triggers text typing */
+var termObs = new IntersectionObserver(function (es) {
+  es.forEach(function (e) {
+    if (!e.isIntersecting) return;
+    animateTerm(e.target);
+    termObs.unobserve(e.target);
+  });
+}, { threshold: 0.12 });
+document.querySelectorAll('.term').forEach(function (el) { termObs.observe(el); });
+
+/* LANGUAGE COLORS */
+var LC = { Python:'#3572A5', JavaScript:'#f1e05a', TypeScript:'#2b7489', Shell:'#89e051', C:'#555', Go:'#00ADD8', Ruby:'#701516', PHP:'#4F5D95', Java:'#b07219', Rust:'#dea584', HTML:'#e34c26', CSS:'#563d7c', PowerShell:'#012456', 'C++':'#f34b7d' };
+
+/* GITHUB REPOS */
+async function loadRepos() {
+  var grid = document.getElementById('pgrid');
+  try {
+    var res = await fetch('https://api.github.com/users/0x4161/repos?sort=updated&per_page=12');
+    if (!res.ok) throw new Error('API error');
+    var repos = await res.json();
+    var repoEl = document.getElementById('repo-n');
+    if (repoEl) repoEl.textContent = repos.length;
+    grid.textContent = '';
+    if (!repos.length) {
+      var msg = document.createElement('div'); msg.className = 'proj-error'; msg.textContent = 'No public repositories found.'; grid.appendChild(msg); return;
+    }
+    repos.forEach(function (r) {
+      var a = document.createElement('a'); a.href = r.html_url; a.target = '_blank'; a.rel = 'noopener'; a.className = 'proj reveal';
+      var top = document.createElement('div'); top.className = 'proj-top';
+      var icon = document.createElement('div'); icon.className = 'proj-icon';
+      icon.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00d4ff" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>';
+      var tw = document.createElement('div'); tw.style.cssText = 'flex:1;min-width:0';
+      var tn = document.createElement('div'); tn.className = 'proj-title'; tn.textContent = r.name; tw.appendChild(tn);
+      var ext = document.createElement('svg'); ext.setAttribute('width','13'); ext.setAttribute('height','13'); ext.setAttribute('viewBox','0 0 24 24'); ext.setAttribute('fill','none'); ext.setAttribute('stroke','#475569'); ext.setAttribute('stroke-width','2');
+      ext.innerHTML = '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>';
+      top.appendChild(icon); top.appendChild(tw); top.appendChild(ext);
+      var desc = document.createElement('p'); desc.className = 'proj-desc'; desc.textContent = r.description || 'No description.';
+      var meta = document.createElement('div'); meta.className = 'proj-meta';
+      if (r.language) { var lang = document.createElement('span'); lang.className = 'proj-lang'; var dot = document.createElement('span'); dot.className = 'ldot'; dot.style.background = LC[r.language] || '#64748b'; lang.appendChild(dot); lang.appendChild(document.createTextNode(r.language)); meta.appendChild(lang); }
+      var stars = document.createElement('span'); stars.className = 'proj-stat';
+      stars.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+      stars.appendChild(document.createTextNode(' ' + r.stargazers_count)); meta.appendChild(stars);
+      if (r.forks_count) { var forks = document.createElement('span'); forks.className = 'proj-stat'; forks.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>'; forks.appendChild(document.createTextNode(' ' + r.forks_count)); meta.appendChild(forks); }
+      a.appendChild(top); a.appendChild(desc); a.appendChild(meta); grid.appendChild(a); io.observe(a);
+    });
+  } catch (err) {
+    grid.textContent = '';
+    var ed = document.createElement('div'); ed.className = 'proj-error';
+    var ep = document.createElement('p'); ep.textContent = 'Could not load repositories.';
+    var el = document.createElement('a'); el.href = 'https://github.com/0x4161'; el.target = '_blank'; el.rel = 'noopener'; el.className = 'btn btn-o'; el.style.cssText = 'display:inline-flex;margin-top:1rem'; el.textContent = 'View on GitHub';
+    ed.appendChild(ep); ed.appendChild(el); grid.appendChild(ed);
+  }
+}
+loadRepos();
+</script>
+</body>
+</html>
